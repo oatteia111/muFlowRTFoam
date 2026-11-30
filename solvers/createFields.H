@@ -142,12 +142,12 @@ volScalarField dh
 (IOobject("dh",TIME_NAME(mesh.time()),mesh,IOobject::NO_READ,IOobject::NO_WRITE),mesh,dimensionedScalar("zero", h.dimensions(), 0.0),zeroGradientFvPatchScalarField::typeName);
 
 // -------------- conditions for head -------------
-labelList cellsHfix0; std::vector<float> qHfix;std::vector<float> cellsHfixData;float tHfix=0;int itHfix=0;
-labelList cellsHwel0; std::vector<float> qHwel;std::vector<float> cellsHwelData;float tHwel=0;int itHwel=0;
-labelList cellsHdrn0; std::vector<float> qHdrn;std::vector<float> cellsHdrnData;float tHdrn=0;int itHdrn=0;
-labelList cellsHriv0; std::vector<float> qHriv;std::vector<float> cellsHrivData;float tHriv=0;int itHriv=0; 
-labelList cellsHghb0; std::vector<float> qHghb;std::vector<float> cellsHghbData;float tHghb=0;int itHghb=0; std::vector<float> qGerr;
-labelList cellsHrch0; std::vector<float> qHrch;std::vector<float> cellsHrchData;float tHrch=0;int itHrch=0; std::vector<float> clayRch;
+labelList cellsHfix0; std::vector<float> qHfix;std::vector<float> cellsHfixData;double tHfix=0;int itHfix=0;
+labelList cellsHwel0; std::vector<float> qHwel;std::vector<float> cellsHwelData;double tHwel=0;int itHwel=0;
+labelList cellsHdrn0; std::vector<float> qHdrn;std::vector<float> cellsHdrnData;double tHdrn=0;int itHdrn=0;
+labelList cellsHriv0; std::vector<float> qHriv;std::vector<float> cellsHrivData;double tHriv=0;int itHriv=0; 
+labelList cellsHghb0; std::vector<float> qHghb;std::vector<float> cellsHghbData;double tHghb=0;int itHghb=0; std::vector<float> qGerr;
+labelList cellsHrch0; std::vector<float> qHrch;std::vector<float> cellsHrchData;double tHrch=0;int itHrch=0; std::vector<float> clayRch;
 //std::vector<float> ratio;
 outData output;float time = mesh.time().value();
 tnext=readScalar(runTime.controlDict().lookup("endTime"));

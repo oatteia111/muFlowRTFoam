@@ -33,6 +33,6 @@ if (fexists(fname))
 		data.setParms(fparms);
 		listCouples.push_back(data);		
 		}
-	coupling = 2;
+	coupling = 1;
 	}
 Info<<"coupling read"<<endl;

@@ -636,7 +636,7 @@ int main(int argc, char *argv[])
 			#include "phreeqc/calcReaction.H"
 		}
 
-		if (iterNewton == maxIterNewton) {deltaTFact = 0.2;h_tmp = h1;h = h1;rewind = 1;}
+		if (iterNewton == maxIterNewton) {deltaTFact = 0.2;h_tmp = h1;h = h1;}//rewind = 1;}
 		else if (iterNewton <= nIterStability) {deltaTFact = 1.2;}
 
 		newDeltaT = min(deltaTFact * newDeltaT, maxDeltaT);

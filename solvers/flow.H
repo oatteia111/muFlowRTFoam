@@ -6,48 +6,25 @@ scalar maxDeltaTFact = -1;
 scalar maxDeltaT = runTime.controlDict().lookupOrDefault("maxDeltaT", GREAT);
 scalar dswmax = runTime.controlDict().lookupOrDefault("dswmax", 0.02);
 
-Uw.correctBoundaryConditions();
-forAll(mesh.boundary(),patchi)
+const auto correctWaterFlux = [&]()
 {
-	if (isA< fixedValueFvPatchField<vector> >(Uw.boundaryField()[patchi]))
-		{ phiw.boundaryFieldRef()[patchi] = Uw.boundaryField()[patchi] & mesh.Sf().boundaryField()[patchi]; }
-}
+    Uw.correctBoundaryConditions();
+    forAll(mesh.boundary(), patchi)
+    {
+        if (isA<fixedValueFvPatchField<vector>>(Uw.boundaryField()[patchi]))
+        {
+            phiw.boundaryFieldRef()[patchi] =
+                Uw.boundaryField()[patchi] & mesh.Sf().boundaryField()[patchi];
+        }
+    }
+};
+if (!unsaturatedPicard) {correctWaterFlux();}
 
 if (flowType == 3) // unsaturated
 {
-    if (timeStepControl == "Picard")
+    if (unsaturatedPicard)
     {
-	Info<<"in picard "<<endl;
-	iterPicard = 0; resPicard = 1000.;float residu0 = 1000;
-	// this loop is imitated from Orgogozo Richards
-	deltaTFact = 1.;
-	sw1 = sw;
-	//hp1 = hp;
-	while (resPicard > tolPicard)
-		{
-		iterPicard++;
-		sw = sw_tmp; 
-		//hp = hp_tmp; 
-		#include "flow/updateThetaFields.H"
-		#include "flow/hpEqn.H"
-		resPicard = gMax((mag(sw-sw_tmp)*200)->internalField());
-		//resPicard = gMax((mag(hp-hp_tmp))->internalField());
-		if (residu>residu0) {hp  = hp*0.75 + hp.prevIter()*0.25;}//relax //sw_tmp = sw_tmp*0.75+sw*0.25;Info<<"relax"<<endl;}
-		sw_tmp = sw;
-		residu0 = residu;
-		//hp_tmp = hp;
-		if (iterPicard == maxIterPicard)
-			{ break; }
-		}  // end picard iter
-	Info << "Picard nb iterations : "<<iterPicard<<endl;
-	if (!std::isfinite(resPicard) || resPicard > tolPicard)
-    {
-        FatalErrorInFunction << "Unsaturated Picard solve failed after accepted time "
-            << presentTime << "; rejected step was not written" << exit(FatalError);
-    }
-	else if (iterPicard <= nIterStability) {deltaTFact = 1.2;}
-	newDeltaT = min(deltaTFact*newDeltaT,maxDeltaT); //runTime.deltaTValue()
-	#include "flow/updateThetaFields.H"
+        #include "flow/unsaturatedStep.H"
     }
 	
 	else 

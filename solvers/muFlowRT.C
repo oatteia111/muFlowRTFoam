@@ -74,6 +74,9 @@ Developers
 // #include "fvOptions.H"
 #include "simpleControl.H"
 #include "cellSet.H"
+#include "Residuals.H"
+#include "picardRetry.H"
+#include "flow/picardTrial.H"
 
 #include "phreeqc/initPhreeqc.H"
 #include "partage.h"
@@ -182,6 +185,20 @@ int main(int argc, char *argv[])
 	#include "EK/createEKFields.H"
 	
 	#include "readCoupling.H"
+
+    const bool unsaturatedPicard =
+        coupling == 0 && flowType == 3 && timeStepControl == "Picard";
+    const label maxRetries = unsaturatedPicard
+        ? PicardDict.lookupOrDefault<label>("maxRetries", muFlowTime::defaultMaxRetries)
+        : 0;
+    if (unsaturatedPicard)
+    {
+        const char* error = muFlowTime::invalidPicardControls
+        (
+            maxIterPicard, tolPicard, maxRetries, adjustTimeStep, dTFactDecrease
+        );
+        if (error) {FatalErrorInFunction << error << exit(FatalError);}
+    }
 
 	scalar deltaTFact = 1;
 	// reading files times
@@ -580,11 +597,19 @@ int main(int argc, char *argv[])
             FatalErrorInFunction << "Changing endTime requires regenerating writetimes"
                 << exit(FatalError);
         }
-        flagW = hasWriteTime && stepTime == writeTime;
-        runTime++;tstep++;tcnt++;
-        scalar dt = runTime.deltaTValue();
-        Info << "time = " << runTime.value() << " deltaT = " << dt
-            << " next boundary " << tnext << endl;
+        scalar dt = 0;
+        const auto advanceStep = [&]()
+        {
+            flagW = hasWriteTime && stepTime == writeTime;
+            ++runTime;
+            ++tstep;
+            ++tcnt;
+            dt = runTime.deltaTValue();
+            Info << "time = " << runTime.value() << " deltaT = " << dt
+                << " next boundary " << tnext << endl;
+        };
+        // An unsaturated trial must converge before it advances progress or chemistry.
+        if (!unsaturatedPicard) {advanceStep();}
 
 		//***********************  solve coupling case (we assume all coupling require h/C loop) *******************************
 		if (coupling ==1) // we assume Picard
@@ -629,8 +654,8 @@ int main(int argc, char *argv[])
 		//***********************  solve transient flow   *******************************
 		if ((coupling ==0)&&(flowType>0) )
 			{
-			iflowStep++;
 			#include "flow.H"
+			++iflowStep;
 			if (ph_gcomp>0) 
 				{
 				gvol.resize(nxyz);

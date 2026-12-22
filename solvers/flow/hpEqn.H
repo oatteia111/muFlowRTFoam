@@ -61,7 +61,8 @@ sw.storePrevIter();
 	//if (hp().mesh().equationRelaxationFactor("hp")) {hpEqn.relax(hp().mesh().equationRelaxationFactor("hp"));}
 	//hpEqn.solve(); 
 
-	residu = hpEqn.solve().initialResidual(); //initial residual does not seem to include hSu??
+    const auto pressureSolve = hpEqn.solve();
+    residu = pressureSolve.initialResidual();
 
 //phiw =  phiGr - ((Mf * fvc::interpolate(fvc::grad(hp)) ) & mesh.Sf() ) ;//WRONG
 phiw =  phiGr - (Mf * fvc::snGrad(hp)) * mesh.magSf();//fvc::interpolate(sw) *

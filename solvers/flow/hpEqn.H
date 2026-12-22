@@ -48,7 +48,18 @@ sw.storePrevIter();
 	//hp fixed
 	//std::cout<<"hfix size "<<cellsHfix.size()<<"\n";
 	fvScalarMatrix hpEqn
-	(stor*fvm::ddt(hp) - fvm::laplacian(Mf,hp) + fvc::div(phiGr) + fvm::SuSp(hSp,hp) ==  hSu ); //
+	//(stor*fvm::ddt(hp) - fvm::laplacian(Mf,hp) + fvc::div(phiGr) + fvm::SuSp(hSp,hp) ==  hSu ); //
+(
+    stor * fvm::ddt(hp)
+  - fvm::laplacian(Mf, hp)
+  + fvc::div(phiGr) 
+  + fvm::SuSp(hSp,hp) 
+  == 
+  hSu
+  + stor * (hp_tmp.internalField() - hp1.internalField()) / runTime.deltaT() // stor n'a pas de BCs
+  - eps * (sw_tmp.internalField() - sw1.internalField()) / runTime.deltaT()
+);
+
 
 	if (cellsHfix.size()>0)
 	{

@@ -6,7 +6,7 @@
 	//- Update effective saturation and capillary capacity (stor=Ch)
 	stor.dimensions().reset(dimless/dimLength);
 	//stor = alpha_vg*eps*(sw_max-sw_min)*m_vg/(1.-m_vg)*pow(Se,1./m_vg)*pow(1.-pow(Se,1./m_vg),m_vg) ;//*eps needed
-	stor = alpha_vg*eps*(sw_max-sw_min)*m_vg/(1.-m_vg)*pow(Se_tmp,1./m_vg)*pow(1.-pow(Se_tmp,1./m_vg),m_vg) ;//*eps needed
+	stor = alpha_vg*eps*(sw_max-sw_min)*m_vg/(1.-m_vg)*pow(Se_tmp,1./m_vg)*pow(1.-pow(Se_tmp,1./m_vg),m_vg)+dimensionedScalar(stor.dimensions(), 1e-6);//*eps needed
     //Crel = neg(hp)*eps*(sw_max-sw_min)*(Se - Se_tmp)/(usf*pos0(hp-hp_tmp)*pos0(hp_tmp-hp) + hp-hp_tmp) ;// (add Storage confined)
 	//Info<<"min Crel "<<min(Crel)<<endl;
 

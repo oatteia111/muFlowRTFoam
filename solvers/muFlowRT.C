@@ -92,7 +92,7 @@ float atmPa=101325.;float pi=3.141592654;
 float vmw,Cgtot,Gmtot,dure;
 Foam::scalar dtForC,dtForChem,tnext,tunits;
 int timeScheduleVersion = 1;
-int i,j,iw,oindex,bindex,nsel;int rSteps=1;		     		  
+int i,j,iw,oindex,bindex,nsel;int rSteps=1;	int rewnd =0;	     		  
 int nxyz, ph_ncomp, ph_nspc, ph_gcomp, ph_nsolu; 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -435,8 +435,8 @@ int main(int argc, char *argv[])
 	int tstep=runTime.timeIndex(),tcnt=0,rcnt=1,iflowStep=0;
 	std::size_t itwstep = 1; // the first entry stores the time unit
 	int flagW=0;
-	scalar presentTime=runTime.value(),oldTimeReac=runTime.value();
-	scalar oldTimeTransp=runTime.value(),nextTimeTransp=runTime.value(),newDeltaT=dt0;
+	scalar presentTime = runTime.value(),oldTimeReac=runTime.value();
+	scalar oldTimeTransp = runTime.value(),nextTimeTransp=runTime.value(),newDeltaT=dt0;
 	// Restart from the first output after the state already loaded at startTime.
 	while (itwstep < wTimes.size() && wTimes[itwstep] <= runTime.value()) {++itwstep;}
 	scalar wtime = itwstep < wTimes.size() ? wTimes[itwstep] : GREAT;
@@ -499,8 +499,10 @@ int main(int argc, char *argv[])
 	plugCgi.init(cur_dir,transportProperties,mesh,freak,listCouples);
     while (true)
     {
-        presentTime = runTime.value();
-        if (presentTime < runTime.endTime().value())
+        presentTime = runTime.value();Info<<"start of tstep, presTime "<<presentTime<<endl;
+		//scalar t0 = runTime.value();
+		//label index0 = runTime.timeIndex();	
+        if (presentTime < runTime.endTime().value()) // && rewnd ==0)
         {
             #include "advanceBoundaries.H"
         }
@@ -555,6 +557,7 @@ int main(int argc, char *argv[])
         scalar dt = runTime.deltaTValue();
         Info << "time = " << runTime.value() << " deltaT = " << dt
             << " next boundary " << tnext << endl;
+		//rewnd = 0;
 
 		//***********************  solve coupling case (we assume all coupling require h/C loop) *******************************
 		if (coupling ==1) // we assume Picard
@@ -636,7 +639,7 @@ int main(int argc, char *argv[])
 			#include "phreeqc/calcReaction.H"
 		}
 
-		if (iterNewton == maxIterNewton) {deltaTFact = 0.2;h_tmp = h1;h = h1;}//rewind = 1;}
+		if (iterNewton == maxIterNewton) {deltaTFact = 0.2;h_tmp = h1;h = h1;}//rewnd = 1;}
 		else if (iterNewton <= nIterStability) {deltaTFact = 1.2;}
 
 		newDeltaT = min(deltaTFact * newDeltaT, maxDeltaT);

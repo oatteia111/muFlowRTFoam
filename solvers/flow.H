@@ -5,6 +5,7 @@ scalar maxDeltaTFact = -1;
 //const scalar maxCo = runTime.controlDict().lookupOrDefault("maxCo", 0.75);
 scalar maxDeltaT = runTime.controlDict().lookupOrDefault("maxDeltaT", GREAT);
 scalar dswmax = runTime.controlDict().lookupOrDefault("dswmax", 0.02);
+double omega;
 
 Uw.correctBoundaryConditions();
 forAll(mesh.boundary(),patchi)
@@ -17,37 +18,67 @@ if (flowType == 3) // unsaturated
 {
     if (timeStepControl == "Picard")
     {
-	Info<<"in picard "<<endl;
-	iterPicard = 0; resPicard = 1000.;float residu0 = 1000;
-	// this loop is imitated from Orgogozo Richards
-	deltaTFact = 1.;
+		
+		// Au début du pas de temps (juste après while (runTime.loop())) :
+	hp.storeOldTimes();
+	sw.storeOldTimes();
+	hp1 = hp;
 	sw1 = sw;
-	//hp1 = hp;
-	while (resPicard > tolPicard)
-		{
-		iterPicard++;
-		sw = sw_tmp; 
-		//hp = hp_tmp; 
+	bool stepAccepted = false;
+	scalar newDt = -1;
+	
+	while (!stepAccepted)
+	{
+		iterPicard = 0;resPicard = 1000.;scalar residu0 = 1000.;
+		// Restauration de l'état initial du pas de temps (utile si on rejoue après échec)
+		hp = hp1;
+		sw = sw1;
+		hp_tmp = hp1;
+		sw_tmp = sw1;
 		#include "flow/updateThetaFields.H"
-		#include "flow/hpEqn.H"
-		resPicard = gMax((mag(sw-sw_tmp)*200)->internalField());
-		//resPicard = gMax((mag(hp-hp_tmp))->internalField());
-		if (residu>residu0) {hp  = hp*0.75 + hp.prevIter()*0.25;}//relax //sw_tmp = sw_tmp*0.75+sw*0.25;Info<<"relax"<<endl;}
-		sw_tmp = sw;
-		residu0 = residu;
-		//hp_tmp = hp;
-		if (iterPicard == maxIterPicard)
-			{ break; }
-		}  // end picard iter
-	Info << "Picard nb iterations : "<<iterPicard<<endl;
-	if (iterPicard == maxIterPicard) {deltaTFact = 0.2;sw_tmp=sw1;sw=sw1;}//hp_tmp=hp1;hp=hp1;rewind=1;}
-	/*if (!std::isfinite(resPicard) || resPicard > tolPicard)
-    {
-        FatalErrorInFunction << "Unsaturated Picard solve failed after accepted time "
-            << presentTime << "; rejected step was not written" << exit(FatalError);
-    }*/
+		
+		while (resPicard > tolPicard || iterPicard < 2)
+		{
+			iterPicard++;
+			#include "flow/hpEqn.H"
+			if (iterPicard>12) {omega=0.1;} else if (iterPicard>4) {omega=0.6;} else {omega=1.;}
+			if (residu > residu0) 
+			{hp = hp * 0.75 + hp_tmp * 0.25;}// hp.correctBoundaryConditions();}
+			#include "flow/updateThetaFields.H"
+			scalar resSw = gMax(mag(sw.primitiveField() - sw_tmp.primitiveField())) * 100.0;
+			scalar resHp = gMax(mag(hp.primitiveField() - hp_tmp.primitiveField()));
+			resPicard = max(resSw, resHp);
+	   
+			sw_tmp = sw;
+			hp_tmp = hp;
+			residu0 = residu;
+			if (iterPicard >= maxIterPicard) {break;}
+		}
+		Info<<"Nb iteration Picard "<<iterPicard<<endl;
+		if (iterPicard >= maxIterPicard && resPicard > tolPicard)
+		{
+			// ÉCHEC : on divise deltaT et on recommence ce même pas de temps !
+			newDt = runTime.deltaTValue() * 0.2;
+			if (newDt < minDeltaT)
+			{
+				FatalErrorInFunction 
+					<< "Picard unconverged even with deltaT < minDeltaT (" << minDeltaT << ")" 
+					<< exit(FatalError);
+			}
+			Info << "Picard non converged (20 iter).new deltaT = " << newDt << endl;
+			runTime.setDeltaT(newDt); //rewnd = 1;// Met à jour deltaT immédiatement pour fvm::ddt !
+		}
+		else
+		{
+			stepAccepted = true;
+			if (newDt>0) {stepTime = presentTime + newDt;}
+			//Info<<"presentTime "<<presentTime<<" newDt "<<newDt<<" stepTime "<<stepTime;//ok at this step
+		}
+	}
+
 	if (iterPicard <= nIterStability) {deltaTFact = 1.2;}
-	newDeltaT = min(deltaTFact*newDeltaT,maxDeltaT); //runTime.deltaTValue()
+	newDeltaT = min(deltaTFact*runTime.deltaTValue(),maxDeltaT); //runTime.deltaTValue()
+	if (newDt>0) {newDeltaT = newDt;}
 	#include "flow/updateThetaFields.H"
     }
 	
